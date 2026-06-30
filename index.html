@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Tracker</title>
+<meta name="description" content="A premium personal log for running, study sessions, and content performance.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  :root{
+    --bg:#07090e;
+    --surface:#0f121a;
+    --surface-2:#151923;
+    --border:#22293a;
+    --text:#e2e5ec;
+    --muted:#7e879c;
+    --muted-2:#4f576c;
+    --teal:#2dd4bf;
+    --teal-dim:rgba(45,212,191,0.08);
+    --rose:#fb7185;
+    --rose-dim:rgba(251,113,133,0.08);
+    --blue:#5b8def;
+    --violet:#a78bfa;
+    --radius:16px;
+  }
+
+  *{box-sizing:border-box; transition: background-color 0.2s, border-color 0.2s;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(45,212,191,0.07), transparent 60%),
+      radial-gradient(1000px 500px at 100% 0%, rgba(167,139,250,0.06), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,.display{font-family:'Space Grotesk', sans-serif;}
+  .mono{font-family:'JetBrains Mono', monospace;}
+
+  .wrap{max-width:1200px; margin:0 auto; padding:40px 24px 80px;}
+
+  /* Header Layout */
+  header{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    flex-wrap:wrap; gap:24px;
+    border-bottom:1px solid var(--border);
+    padding-bottom:28px; margin-bottom:28px;
+  }
+  .brand-eyebrow{
+    display:flex; align-items:center; gap:8px;
+    font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--muted); margin-bottom:8px;
+  }
+  .brand-dot{width:7px;height:7px;border-radius:50%;background:var(--teal); box-shadow:0 0 0 4px rgba(45,212,191,0.2);}
+  header h1{font-size:28px; font-weight:700; margin:0; letter-spacing:-0.02em;}
+  .header-date{font-size:13px; color:var(--muted-2); margin-top:4px;}
+
+  /* Header Controls & Tabs */
+  .header-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .tabs{display:inline-flex; background:var(--surface); border:1px solid var(--border); padding:4px; border-radius:12px; gap:2px;}
+  .tab{
+    border:none; background:transparent; color:var(--muted);
+    font:inherit; font-weight:600; font-size:13px;
+    padding:9px 16px; border-radius:9px; cursor:pointer;
+  }
+  .tab:hover{color:var(--text);}
+  .tab.active.tab-run{background:linear-gradient(135deg,var(--teal),#14b8a6); color:#022c22;}
+  .tab.active.tab-java{background:linear-gradient(135deg,var(--blue),#3b82f6); color:#ffffff;}
+  .tab.active.tab-aptitude{background:linear-gradient(135deg,var(--violet),#8b5cf6); color:#ffffff;}
+  .tab.active.tab-reels{background:linear-gradient(135deg,var(--rose),#f43f5e); color:#ffffff;}
+
+  /* System Management Tools */
+  .system-tools { display: flex; gap: 6px; }
+  .tool-btn {
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    padding: 9px 12px; border-radius: 9px; font-size: 12px; font-weight: 500; cursor: pointer;
+  }
+  .tool-btn:hover { color: var(--text); border-color: var(--muted-2); }
+  .tool-btn.danger:hover { color: var(--rose); border-color: rgba(251,113,133,0.3); }
+
+  /* Grid Layout Architecture */
+  .stats{display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:28px;}
+  .stat{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.15);}
+  .stat-label{font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted-2); margin-bottom:8px;}
+  .stat-value{font-size:24px; font-weight:700; font-family:'Space Grotesk',sans-serif;}
+  .stat-value.teal{color:var(--teal);} 
+  .stat-value.blue{color:var(--blue);}
+  .stat-value.violet{color:var(--violet);}
+  .stat-value.rose{color:var(--rose);}
+
+  .grid{display:grid; grid-template-columns:350px 1fr; gap:24px; align-items:start;}
+  @media (max-width:950px){.grid{grid-template-columns:1fr;} .stats{grid-template-columns:repeat(2,1fr);}}
+
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:24px; box-shadow: 0 4px 30px rgba(0,0,0,0.2);}
+  .card + .card{margin-top:24px;}
+  .card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; border-bottom: 1px solid rgba(255,255,255,0.02); padding-bottom: 12px;}
+  .card-title{font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:.08em; color:var(--text);}
+  
+  .badge{font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.08em; padding:4px 10px; border-radius:6px; font-family:'JetBrains Mono',monospace;}
+  .badge.teal{background:var(--teal-dim); color:var(--teal); border:1px solid rgba(45,212,191,0.2);}
+  .badge.blue{background:rgba(91,141,239,0.08); color:var(--blue); border:1px solid rgba(91,141,239,0.2);}
+  .badge.violet{background:rgba(167,139,250,0.08); color:var(--violet); border:1px solid rgba(167,139,250,0.2);}
+  .badge.rose{background:var(--rose-dim); color:var(--rose); border:1px solid rgba(251,113,133,0.2);}
+
+  /* Input Form Fields */
+  label{display:block; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:8px;}
+  .field{margin-bottom:20px;}
+  input, select, textarea{
+    width:100%; background:var(--surface-2); border:1px solid var(--border); color:var(--text);
+    border-radius:10px; padding:11px 14px; font:inherit; font-size:13.5px; outline:none;
+  }
+  input:focus, select:focus, textarea:focus{border-color:var(--muted);}
+  textarea{resize:none;}
+  select{cursor:pointer; appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%237e879c'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center;}
+
+  .time-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;}
+  
+  .conditional-field{display:none;}
+  .conditional-field.show{display:block;}
+
+  .submit-btn{
+    width:100%; border:none; cursor:pointer; padding:14px; border-radius:10px;
+    font:inherit; font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.07em;
+    background:linear-gradient(135deg,var(--teal),#14b8a6); color:#022c22;
+  }
+  .submit-btn:hover{filter:brightness(1.1);}
+  .submit-btn.java-theme{background:linear-gradient(135deg,var(--blue),#3b82f6); color:#fff;}
+  .submit-btn.aptitude-theme{background:linear-gradient(135deg,var(--violet),#8b5cf6); color:#fff;}
+  .submit-btn.reels-theme{background:linear-gradient(135deg,var(--rose),#f43f5e); color:#fff;}
+
+  /* Search & Filter Modules */
+  .ledger-toolbar { display: flex; gap: 12px; margin-bottom: 16px; align-items: center; }
+  .search-input { background: var(--surface-2); border: 1px solid var(--border); padding: 8px 12px; border-radius: 8px; font-size: 13px; color: var(--text); flex-grow: 1; outline: none;}
+  .search-input:focus { border-color: var(--muted-2); }
+
+  .chart-box{position:relative; height:240px; width:100%;}
+
+  /* Interactive Data Ledger Table */
+  table{width:100%; border-collapse:collapse; font-size:12.5px;}
+  thead th{
+    text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:.08em;
+    color:var(--muted-2); font-weight:600; padding-bottom:12px; border-bottom:1px solid var(--border);
+  }
+  tbody td{padding:14px 0; border-bottom:1px solid #161a24; color:var(--text); vertical-align:top;}
+  tbody tr:last-child td{border-bottom:none;}
+  .pill{font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; padding:3px 8px; border-radius:6px; background:var(--surface-2); border:1px solid var(--border); color:var(--muted); font-family:'JetBrains Mono',monospace;}
+  .topic-name{font-weight:600; display:block;}
+  .topic-note{font-size:11.5px; color:var(--muted-2); margin-top:4px; font-style:italic; max-width:340px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .timecol{font-family:'JetBrains Mono',monospace; color:var(--muted); font-size:11.5px;}
+  
+  .return-metric{font-weight:700; font-family:'JetBrains Mono',monospace;}
+  .return-metric.run{color:var(--teal);}
+  .return-metric.java{color:var(--blue);}
+  .return-metric.aptitude{color:var(--violet);}
+  .return-metric.reels{color:var(--rose);}
+  
+  .view-wrapper { display: flex; align-items: center; gap: 8px; justify-content: flex-end; flex-wrap: wrap;}
+  .mature-tag{font-size:9px; font-family:'JetBrains Mono',monospace; text-transform:uppercase; letter-spacing:.06em; background:var(--teal-dim); color:var(--teal); border:1px solid rgba(45,212,191,0.2); padding:2px 6px; border-radius:5px;}
+  .empty-row td{text-align:center; color:var(--muted-2); padding:44px 0; font-size:13px;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="brand-eyebrow"><span class="brand-dot"></span> Personal Tracker</div>
+      <h1>Daily Log</h1>
+      <div class="header-date" id="headerDate"></div>
+    </div>
+    <div class="header-actions">
+      <div class="tabs">
+        <button id="btnRunDash" class="tab tab-run active" onclick="switchDashboard('run')">🏃 Run</button>
+        <button id="btnJavaDash" class="tab tab-java" onclick="switchDashboard('java')">☕ Java</button>
+        <button id="btnAptDash" class="tab tab-aptitude" onclick="switchDashboard('aptitude')">🧠 Aptitude</button>
+        <button id="btnReelDash" class="tab tab-reels" onclick="switchDashboard('reels')">📱 Reels</button>
+      </div>
+      <div class="system-tools">
+        <button class="tool-btn" onclick="exportDatabaseBackup()" title="Backup Data to JSON">⬇️ Export</button>
+        <button class="tool-btn" onclick="triggerImportSelection()" title="Restore Data from Backup">⬆️ Import</button>
+        <button class="tool-btn danger" onclick="purgeEntireDatabase()" title="Reset Tracker">⚠️ Reset</button>
+        <input type="file" id="importFileInput" style="display:none;" accept=".json" onchange="importDatabaseBackup(event)">
+      </div>
+    </div>
+  </header>
+
+  <div class="stats" id="statStrip"></div>
+
+  <div class="grid">
+
+    <!-- Form Entry Card -->
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title" id="formTitle">New Entry</span>
+        <span class="badge teal" id="formBadge">Session</span>
+      </div>
+
+      <form id="analyticsForm">
+        <div class="field">
+          <label>Date</label>
+          <input type="date" id="activityDate" required>
+        </div>
+
+        <div class="field" style="display: none;">
+          <label>Track</label>
+          <select id="activityCategory"></select>
+        </div>
+
+        <div class="field">
+          <label id="lblTopic">Topic</label>
+          <input type="text" id="activityTopic" required>
+        </div>
+
+        <!-- Conditional Fields -->
+        <div class="field conditional-field" id="runField">
+          <label>Distance (KM)</label>
+          <input type="number" step="0.01" id="runKm" placeholder="e.g. 5.2">
+        </div>
+
+        <div class="field conditional-field" id="problemsField">
+          <label>Problems Solved</label>
+          <input type="number" id="solvedProblems" placeholder="e.g. 5">
+        </div>
+
+        <div class="field conditional-field" id="viewsField">
+          <label>Views</label>
+          <input type="number" id="reelViews" placeholder="e.g. 25400">
+        </div>
+
+        <!-- Time Configuration -->
+        <div id="timeFieldsContainer">
+          <div class="field">
+            <label>Start Time</label>
+            <div class="time-grid">
+              <select id="startHH"></select>
+              <select id="startMM"></select>
+              <select id="startPeriod"><option value="AM">AM</option><option value="PM">PM</option></select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>End Time</label>
+            <div class="time-grid">
+              <select id="endHH"></select>
+              <select id="endMM"></select>
+              <select id="endPeriod"><option value="AM">AM</option><option value="PM">PM</option></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Notes</label>
+          <textarea id="activityDesc" rows="3" placeholder="Anything worth remembering about this session..."></textarea>
+        </div>
+
+        <button type="submit" class="submit-btn" id="submitBtn">Save Entry</button>
+      </form>
+    </div>
+
+    <!-- Data Analytics Space -->
+    <div>
+      <div class="card" id="chartDashboardView">
+        <div class="card-head">
+          <span class="card-title" id="chartTitle">Activity Chart</span>
+        </div>
+        <div class="chart-box"><canvas id="universalChart"></canvas></div>
+      </div>
+
+      <!-- Ledger System Space -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Activity Log</span>
+        </div>
+        
+        <div class="ledger-toolbar">
+          <input type="text" id="ledgerSearchInput" class="search-input" placeholder="🔍 Search records via topic name or notes..." oninput="refreshEngineUI()">
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Track</th>
+                <th>Topic</th>
+                <th id="thTime">Time</th>
+                <th style="text-align:right;" id="thResult">Result</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // Setup Default State Parameters
+  document.getElementById('activityDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('headerDate').textContent = new Date().toLocaleDateString(undefined, { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  let currentMode = 'run';
+  let database = JSON.parse(localStorage.getItem('daily_tracker_db')) || [];
+
+  const trackConfigs = {
+    run: { label: 'Run', badgeClass: 'teal', btnId: 'btnRunDash', themeClass: '', metricLabel: 'KM' },
+    java: { label: 'Java', badgeClass: 'blue', btnId: 'btnJavaDash', themeClass: 'java-theme', metricLabel: 'Problems' },
+    aptitude: { label: 'Aptitude', badgeClass: 'violet', btnId: 'btnAptDash', themeClass: 'aptitude-theme', metricLabel: 'Problems' },
+    reels: { label: 'Reel', badgeClass: 'rose', btnId: 'btnReelDash', themeClass: 'reels-theme', metricLabel: 'Views' }
+  };
+
+  function buildTimeDropdownSelectors() {
+    ['startHH','endHH'].forEach(id => {
+      const el = document.getElementById(id);
+      for (let i = 1; i <= 12; i++) {
+        const v = i < 10 ? '0' + i : i;
+        el.innerHTML += `<option value="${v}">${v}</option>`;
+      }
+    });
+    ['startMM','endMM'].forEach(id => {
+      const el = document.getElementById(id);
+      ['00','15','30','45'].forEach(m => el.innerHTML += `<option value="${m}">${m}</option>`);
+    });
+  }
+
+  function extractTimeFromDropdowns(prefix) {
+    return `${document.getElementById(`${prefix}HH`).value}:${document.getElementById(`${prefix}MM`).value} ${document.getElementById(`${prefix}Period`).value}`;
+  }
+
+  function parseTo24Hour(time12h) {
+    const [time, modifier] = time12h.split(' ');
+    let [hours, minutes] = time.split(':');
+    if (hours === '12') hours = '00';
+    if (modifier === 'PM') hours = parseInt(hours, 10) + 12;
+    return `${hours}:${minutes}`;
+  }
+
+  function calculateDeltaHours(start12h, end12h) {
+    const [sH, sM] = parseTo24Hour(start12h).split(':').map(Number);
+    const [eH, eM] = parseTo24Hour(end12h).split(':').map(Number);
+    let diff = (eH * 60 + eM) - (sH * 60 + sM);
+    if (diff < 0) diff += 24 * 60;
+    return parseFloat((diff / 60).toFixed(2));
+  }
+
+  function countDaysDifference(targetDateStr) {
+    const target = new Date(targetDateStr);
+    const current = new Date();
+    target.setHours(0,0,0,0); current.setHours(0,0,0,0);
+    return Math.floor((current - target) / 86400000);
+  }
+
+  function formatNumberString(num) {
+    return num >= 1000 ? (num / 1000).toFixed(1) + 'K' : String(num);
+  }
+
+  // Dashboard Control Panel Switches
+  function switchDashboard(mode) {
+    currentMode = mode;
+    const config = trackConfigs[mode];
+
+    Object.keys(trackConfigs).forEach(k => {
+      document.getElementById(trackConfigs[k].btnId).classList.toggle('active', k === mode);
+    });
+
+    document.getElementById('formTitle').textContent = `New ${config.label} Entry`;
+    document.getElementById('formBadge').textContent = mode === 'reels' ? 'Content' : 'Session';
+    document.getElementById('formBadge').className = `badge ${config.badgeClass}`;
+    document.getElementById('submitBtn').className = `submit-btn ${config.themeClass}`;
+
+    const select = document.getElementById('activityCategory');
+    select.innerHTML = `<option value="${config.label}">${config.label}</option>`;
+
+    document.getElementById('runField').classList.toggle('show', mode === 'run');
+    document.getElementById('problemsField').classList.toggle('show', mode === 'java' || mode === 'aptitude');
+    document.getElementById('viewsField').classList.toggle('show', mode === 'reels');
+    document.getElementById('timeFieldsContainer').style.display = mode === 'reels' ? 'none' : 'block';
+
+    document.getElementById('runKm').toggleAttribute('required', mode === 'run');
+    document.getElementById('solvedProblems').toggleAttribute('required', mode === 'java' || mode === 'aptitude');
+    document.getElementById('reelViews').toggleAttribute('required', mode === 'reels');
+
+    const lblTopic = document.getElementById('lblTopic');
+    const inputTopic = document.getElementById('activityTopic');
+    
+    if (mode === 'reels') {
+      lblTopic.textContent = 'Reel Title';
+      inputTopic.placeholder = 'e.g. Stack vs heap allocation explained';
+      document.getElementById('thTime').style.display = 'none';
+    } else {
+      lblTopic.textContent = 'Topic';
+      inputTopic.placeholder = mode === 'run' ? 'e.g. Morning Trail Run' : 'e.g. Loops & Arrays';
+      document.getElementById('thTime').style.display = '';
+    }
+
+    refreshEngineUI();
+  }
+
+  // Multi-variant Chart Object Init
+  const ctx = document.getElementById('universalChart').getContext('2d');
+  const universalChart = new Chart(ctx, {
+    type: 'bar',
+    data: { labels: [], datasets: [{ data: [], borderRadius: 6, maxBarThickness: 24 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { grid: { color: '#141923' }, ticks: { color: '#4f576c', font: { family: 'JetBrains Mono', size: 10 } } },
+        y: { grid: { color: '#141923' }, ticks: { color: '#4f576c' }, title: { display: true, text: '', color: '#4f576c', font: { weight: 'bold' } } }
+      },
+      plugins: { legend: { display: false } }
+    }
+  });
+
+  function updateChartEngine(labels, datasetData, labelTitle, colorHex, type = 'bar') {
+    universalChart.config.type = type;
+    universalChart.data.labels = labels;
+    universalChart.data.datasets[0].data = datasetData;
+    universalChart.data.datasets[0].label = labelTitle;
+    universalChart.data.datasets[0].backgroundColor = type === 'line' ? 'rgba(251,113,133,0.04)' : colorHex;
+    universalChart.data.datasets[0].borderColor = colorHex;
+    universalChart.data.datasets[0].fill = type === 'line';
+    universalChart.options.scales.y.title.text = labelTitle;
+    universalChart.update();
+  }
+
+  // Render Pipeline Interface Engine
+  function refreshEngineUI() {
+    localStorage.setItem('daily_tracker_db', JSON.stringify(database));
+    const currentLabel = trackConfigs[currentMode].label;
+    const query = document.getElementById('ledgerSearchInput').value.toLowerCase();
+    
+    const strip = document.getElementById('statStrip');
+    const today = new Date().toISOString().split('T')[0];
+    
+    const todaysItems = database.filter(d => d.date === today && d.category === currentLabel);
+    const allItems = database.filter(d => d.category === currentLabel);
+    const matchesSearch = (item) => !query || item.topic.toLowerCase().includes(query) || (item.desc && item.desc.toLowerCase().includes(query));
+
+    // Compile Summaries and Analytics Matrix
+    if (currentMode === 'run') {
+      const todayKm = todaysItems.reduce((s,c) => s + parseFloat(c.km || 0), 0);
+      const totalKm = allItems.reduce((s,c) => s + parseFloat(c.km || 0), 0);
+      const maxRun = allItems.length ? Math.max(...allItems.map(o => parseFloat(o.km || 0))) : 0;
+      strip.innerHTML = `
+        <div class="stat"><div class="stat-label">Today</div><div class="stat-value teal">${todayKm.toFixed(1)} KM</div></div>
+        <div class="stat"><div class="stat-label">Total Distance</div><div class="stat-value teal">${totalKm.toFixed(1)} KM</div></div>
+        <div class="stat"><div class="stat-label">Runs Logged</div><div class="stat-value">${allItems.length}</div></div>
+        <div class="stat"><div class="stat-label">Longest Run</div><div class="stat-value">${maxRun.toFixed(1)} KM</div></div>`;
+    } else if (currentMode === 'java' || currentMode === 'aptitude') {
+      const todayProblems = todaysItems.reduce((s,c) => s + parseInt(c.problems || 0), 0);
+      const totalProblems = allItems.reduce((s,c) => s + parseInt(c.problems || 0), 0);
+      const totalHours = allItems.reduce((s,c) => s + parseFloat(c.duration || 0), 0);
+      const colorClass = trackConfigs[currentMode].badgeClass;
+      strip.innerHTML = `
+        <div class="stat"><div class="stat-label">Today</div><div class="stat-value ${colorClass}">${todayProblems}</div></div>
+        <div class="stat"><div class="stat-label">Total Solved</div><div class="stat-value ${colorClass}">${totalProblems}</div></div>
+        <div class="stat"><div class="stat-label">Total Hours</div><div class="stat-value">${totalHours.toFixed(1)} hrs</div></div>
+        <div class="stat"><div class="stat-label">Avg / Hour</div><div class="stat-value">${totalHours ? (totalProblems / totalHours).toFixed(1) : 0}</div></div>`;
+    } else {
+      const totalViews = allItems.reduce((s,c) => s + (c.views||0), 0);
+      const matureCount = allItems.filter(d => countDaysDifference(d.date) >= 5).length;
+      strip.innerHTML = `
+        <div class="stat"><div class="stat-label">Reels Posted</div><div class="stat-value rose">${allItems.length}</div></div>
+        <div class="stat"><div class="stat-label">Total Views</div><div class="stat-value rose">${formatNumberString(totalViews)}</div></div>
+        <div class="stat"><div class="stat-label">Avg / Reel</div><div class="stat-value">${allItems.length ? formatNumberString(Math.round(totalViews/allItems.length)) : 0}</div></div>
+        <div class="stat"><div class="stat-label">Matured (5d+)</div><div class="stat-value teal">${matureCount}</div></div>`;
+    }
+
+    // Process Ledger Elements Interface mapping
+    const tbody = document.getElementById('ledgerTableBody');
+    tbody.innerHTML = '';
+    
+    const displayList = allItems.filter(matchesSearch).sort((a,b) => new Date(b.date) - new Date(a.date));
+
+    if (displayList.length === 0) {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="5">No records found.</td></tr>`;
+    }
+
+    displayList.forEach(item => {
+      let resultCol = '';
+      let timeColHtml = `<td class="timecol">${item.start || ''} – ${item.end || ''}</td>`;
+
+      if (item.category === 'Run') {
+        resultCol = `<span class="return-metric run">${item.km} KM</span>`;
+      } else if (item.category === 'Java' || item.category === 'Aptitude') {
+        resultCol = `<span class="return-metric ${item.category.toLowerCase()}">${item.problems} Problems</span>`;
+      } else if (item.category === 'Reel') {
+        timeColHtml = '';
+        const matureTag = countDaysDifference(item.date) >= 5 ? `<span class="mature-tag">Matured (5d+)</span>` : '';
+        resultCol = `<div class="view-wrapper"><span class="return-metric reels">${formatNumberString(item.views)} views</span>${matureTag}</div>`;
+      }
+
+      const note = item.desc ? `<span class="topic-note">${item.desc}</span>` : '';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="timecol">${item.date}</td>
+        <td><span class="pill">${item.category}</span></td>
+        <td><span class="topic-name">${item.topic}</span>${note}</td>
+        ${timeColHtml}
+        <td style="text-align:right;">${resultCol}</td>`;
+      tbody.appendChild(tr);
+    });
+
+    // Sync Operational Chart Engine Parameters
+    const dynamicLabels = [...new Set(database.map(a => a.date))].sort((a,b) => new Date(a) - new Date(b)).slice(-7);
+    document.getElementById('chartTitle').textContent = `${currentLabel} Chart`;
+    
+    if (currentMode === 'run') {
+      const dataArr = dynamicLabels.map(date => database.filter(a => a.date === date && a.category === 'Run').reduce((s,c) => s + parseFloat(c.km || 0), 0));
+      updateChartEngine(dynamicLabels, dataArr, 'KM', '#2dd4bf', 'bar');
+    } else if (currentMode === 'java') {
+      const dataArr = dynamicLabels.map(date => database.filter(a => a.date === date && a.category === 'Java').reduce((s,c) => s + parseInt(c.problems || 0), 0));
+      updateChartEngine(dynamicLabels, dataArr, 'Problems Solved', '#5b8def', 'bar');
+    } else if (currentMode === 'aptitude') {
+      const dataArr = dynamicLabels.map(date => database.filter(a => a.date === date && a.category === 'Aptitude').reduce((s,c) => s + parseInt(c.problems || 0), 0));
+      updateChartEngine(dynamicLabels, dataArr, 'Problems Solved', '#a78bfa', 'bar');
+    } else if (currentMode === 'reels') {
+      const dataArr = dynamicLabels.map(date => database.filter(a => a.date === date && a.category === 'Reel').reduce((s,c) => s + parseInt(c.views || 0), 0));
+      updateChartEngine(dynamicLabels, dataArr, 'Views', '#fb7185', 'line');
+    }
+  }
+
+  // Core Form Validation & Pipeline Submission
+  document.getElementById('analyticsForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    const date = document.getElementById('activityDate').value;
+    const category = document.getElementById('activityCategory').value;
+    const topic = document.getElementById('activityTopic').value;
+    const desc = document.getElementById('activityDesc').value;
+    
+    let km = 0, problems = 0, views = 0, start = '', end = '', duration = 0;
+
+    if (currentMode === 'run') km = document.getElementById('runKm').value;
+    else if (currentMode === 'java' || currentMode === 'aptitude') problems = document.getElementById('solvedProblems').value;
+    else if (currentMode === 'reels') views = document.getElementById('reelViews').value || 0;
+
+    if (currentMode !== 'reels') {
+      start = extractTimeFromDropdowns('start');
+      end = extractTimeFromDropdowns('end');
+      duration = calculateDeltaHours(start, end);
+      if (duration <= 0) {
+        alert('End time cannot sit before start time.');
+        return;
+      }
+    }
+
+    database.push({ date, category, topic, desc, start, end, duration, km, problems, views: parseInt(views) });
+    refreshEngineUI();
+
+    document.getElementById('activityTopic').value = '';
+    document.getElementById('activityDesc').value = '';
+    document.getElementById('runKm').value = '';
+    document.getElementById('solvedProblems').value = '';
+    document.getElementById('reelViews').value = '';
+  });
+
+  // Global Backup Infrastructure Operations
+  function exportDatabaseBackup() {
+    if(!database.length) { alert('No logs found to export.'); return; }
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(database, null, 2));
+    const dlAnchorElem = document.createElement('a');
+    dlAnchorElem.setAttribute("href", dataStr);
+    dlAnchorElem.setAttribute("download", `tracker_backup_${new Date().toISOString().split('T')[0]}.json`);
+    dlAnchorElem.click();
+  }
+
+  function triggerImportSelection() {
+    document.getElementById('importFileInput').click();
+  }
+
+  function importDatabaseBackup(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (Array.isArray(parsed)) {
+          database = parsed;
+          refreshEngineUI();
+          alert('Backup loaded successfully.');
+        } else { alert('Formatting error within backup file.'); }
+      } catch(err) { alert('Could not parse JSON backup data.'); }
+    };
+    reader.readAsText(file);
+  }
+
+  function purgeEntireDatabase() {
+    if (confirm('Are you certain you want to clear all data? This cannot be undone.')) {
+      database = [];
+      localStorage.removeItem('daily_tracker_db');
+      refreshEngineUI();
+    }
+  }
+
+  // Boot Application Execution Sequence
+  buildTimeDropdownSelectors();
+  switchDashboard('run');
+</script>
+
+</body>
+</html>
